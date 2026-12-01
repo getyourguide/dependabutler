@@ -89,6 +89,7 @@ type UpdateDefaults struct {
 	RebaseStrategy                string        `yaml:"rebase-strategy"`
 	Cooldown                      Cooldown      `yaml:"cooldown"`
 	Groups                        Groups        `yaml:"groups,omitempty"`
+	Ignore                        []Ignore      `yaml:"ignore,omitempty"`
 }
 
 // DependabotConfig holds the configuration defined in dependabot.yml
@@ -304,6 +305,10 @@ func (config *ToolConfig) Parse(data []byte) error {
 		return err
 	}
 
+	if err := config.validateIgnore(); err != nil {
+		return err
+	}
+
 	if config.ScheduleSlots != nil {
 		if err := config.ScheduleSlots.validate(); err != nil {
 			return err
@@ -342,6 +347,9 @@ func (config *ToolConfig) validateEnforce() error {
 	if util.Contains(fields, EnforceGroups) && len(defaults.Groups) == 0 {
 		return errors.New("enforcing the groups needs groups in update-defaults")
 	}
+	if util.Contains(fields, EnforceIgnore) && !config.hasIgnoreConfig() {
+		return errors.New("enforcing the ignore needs ignore items in update-defaults or in update-overrides, or remove ignore from the enforced fields")
+	}
 	if util.Contains(fields, EnforceDirectoryGrouping) && config.DirectoryGrouping == nil {
 		return errors.New("enforcing directory-grouping needs the directory-grouping block")
 	}
@@ -366,6 +374,10 @@ func dropUnknownKeysOf(section string, defaults *UpdateDefaults) {
 
 	for i := range defaults.Groups {
 		dropUnknownKeys(section+".groups."+defaults.Groups[i].Name, &defaults.Groups[i].Group.Unknown)
+	}
+
+	for i := range defaults.Ignore {
+		dropUnknownKeys(fmt.Sprintf("%s.ignore.%d", section, i+1), &defaults.Ignore[i].Unknown)
 	}
 }
 
@@ -572,7 +584,7 @@ func (config *DependabotConfig) ProcessManifest(manifestFile string, manifestTyp
 
 		// in global mode, add the directory to an update that can take it
 		if repoSettings.DirectoryGrouping == DirectoriesGlobal {
-			if i := compatibleUpdate(config.Updates, update); i >= 0 {
+			if i := compatibleNewUpdate(config.Updates, update); i >= 0 {
 				config.Updates[i].addDirectories(update.directories(), update.Registries)
 				changeInfo.NewUpdates = append(changeInfo.NewUpdates, UpdateInfo{Type: manifestType, Directory: manifestPath, File: manifestFile})
 				return
@@ -597,6 +609,7 @@ func createUpdateEntry(manifestType string, manifestPath string, toolConfig Tool
 		InsecureExternalCodeExecution: toolConfig.UpdateDefaults.InsecureExternalCodeExecution,
 		Cooldown:                      toolConfig.UpdateDefaults.Cooldown,
 		Groups:                        toolConfig.UpdateDefaults.Groups,
+		Ignore:                        cloneIgnore(toolConfig.UpdateDefaults.Ignore),
 	}
 	// apply override properties, if defined
 	overrides, hasOverrides := toolConfig.UpdateOverrides[manifestType]
@@ -835,6 +848,9 @@ func applyOverrides(update *Update, overrides UpdateDefaults) {
 	}
 	if len(overrides.Groups) > 0 {
 		update.Groups = overrides.Groups
+	}
+	if len(overrides.Ignore) > 0 {
+		update.Ignore = cloneIgnore(overrides.Ignore)
 	}
 }
 

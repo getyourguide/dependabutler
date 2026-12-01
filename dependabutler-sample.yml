@@ -26,7 +26,7 @@ update-defaults:
 #
 #   - properties are applied in addition to those in the update-defaults section
 #
-#   - properties with sub-properties (schedule, commit-message, groups) are overwritten as a whole
+#   - properties with sub-properties (schedule, commit-message, groups, ignore) are overwritten as a whole
 #
 update-overrides:
   pip:
@@ -35,6 +35,10 @@ update-overrides:
     schedule:
       interval: weekly
       day: wednesday
+  # dependencies that another tool updates; "ignore" takes the keys of Dependabot's ignore (docker images here)
+  docker:
+    ignore:
+      - dependency-name: "my-org/base-*"
 
 #
 # default registries

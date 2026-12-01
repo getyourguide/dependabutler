@@ -27,6 +27,18 @@ func TestCreatePRDescriptionListsEnforcedSettings(t *testing.T) {
 	}
 }
 
+func TestCreatePRDescriptionSaysThatIgnoreItemsAreAdded(t *testing.T) {
+	changeInfo := config.ChangeInfo{EnforcedUpdates: []config.EnforcedUpdateInfo{
+		{Type: "docker", Directory: "/", Fields: []string{"ignore", "cooldown"}},
+	}}
+
+	description := CreatePRDescription(changeInfo, config.PullRequestParameters{})
+
+	if expected := "| docker | `/` | ignore (items added), cooldown |"; !strings.Contains(description, expected) {
+		t.Errorf("description does not contain %q:\n%v", expected, description)
+	}
+}
+
 func TestCreatePRDescriptionWithoutEnforcementHasNoNote(t *testing.T) {
 	changeInfo := config.ChangeInfo{NewUpdates: []config.UpdateInfo{{Type: "gomod", Directory: "/", File: "go.mod"}}}
 

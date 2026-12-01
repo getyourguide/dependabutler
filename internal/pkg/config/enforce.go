@@ -19,14 +19,16 @@ const (
 	EnforceCooldown              = "cooldown"
 	EnforceOpenPullRequestsLimit = "open-pull-requests-limit"
 	EnforceGroups                = "groups"
+	EnforceIgnore                = "ignore"
 	EnforceDirectoryGrouping     = "directory-grouping"
 )
 
 var enforceableFields = []string{
-	EnforceSchedule, EnforceCooldown, EnforceOpenPullRequestsLimit, EnforceGroups, EnforceDirectoryGrouping,
+	EnforceSchedule, EnforceCooldown, EnforceOpenPullRequestsLimit, EnforceGroups, EnforceIgnore, EnforceDirectoryGrouping,
 }
 
-// Enforce lists the fields of existing update entries that get the values a new entry would get.
+// Enforce lists the fields of existing update entries that get the values a new entry would get. The ignore items are
+// the exception: the entry keeps its own and gets the configured ones added.
 type Enforce struct {
 	Fields         []string `yaml:"fields"`
 	ExceptionsFile string   `yaml:"exceptions-file,omitempty"`
@@ -147,7 +149,7 @@ func (enforce *Enforce) FieldsFor(repo string) []string {
 }
 
 // enforceUpdateConfig sets the enforced fields of an existing update to the values a new update of its ecosystem would
-// get, and returns the fields that changed.
+// get, except that ignore items are added to the update's own, and returns the fields that changed.
 func enforceUpdateConfig(update *Update, toolConfig ToolConfig, repoSettings RepoSettings) []string {
 	if len(repoSettings.EnforcedFields) == 0 {
 		return nil
@@ -176,6 +178,11 @@ func enforceUpdateConfig(update *Update, toolConfig ToolConfig, repoSettings Rep
 		case EnforceGroups:
 			if !sameYaml(update.Groups, expected.Groups) {
 				update.Groups = expected.Groups
+				changed = append(changed, field)
+			}
+		case EnforceIgnore:
+			// Added to, not replaced: a repository's own ignore items stay.
+			if mergeIgnore(&update.Ignore, expected.Ignore) {
 				changed = append(changed, field)
 			}
 		}

@@ -202,6 +202,21 @@ func compatibleUpdate(updates []Update, update Update) int {
 	return -1
 }
 
+// compatibleNewUpdate is compatibleUpdate for an entry made from the tool config. The ignore items of an entry that is
+// already there are the repository's own decision, enforced or not, so they do not keep a new directory out of it.
+func compatibleNewUpdate(updates []Update, update Update) int {
+	for i := range updates {
+		probe := update
+		probe.Ignore = updates[i].Ignore
+
+		if updates[i].PackageEcosystem == update.PackageEcosystem && sameYaml(mergeKey(updates[i]), mergeKey(probe)) {
+			return i
+		}
+	}
+
+	return -1
+}
+
 func mergeKey(update Update) Update {
 	update.Directory = ""
 	update.Directories = nil
