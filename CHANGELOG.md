@@ -207,3 +207,13 @@ Initial version.
 - Added `pr-description-note` to `pull-request-parameters`: free-form Markdown added to the end of the description of
   every pull request, for example to tell owners how to get the Dependabot pull requests that follow merged
   automatically. See "Pull request description note" in the README.
+- Added `ignore` to `update-defaults` and `update-overrides`: a list of items with the keys of Dependabot's `ignore`
+  that new update entries get. The items of an override replace the default items as a whole. Unknown keys of an item
+  are dropped with a warning. The configuration file is rejected for an item without a `dependency-name`, a repeated
+  item, and an item that names every dependency without `versions` or `update-types`.
+- Added `ignore` to the fields that `enforce` accepts, which needs ignore items in `update-defaults` or in an
+  `update-overrides` entry. Unlike `schedule`, `cooldown`, `open-pull-requests-limit` and `groups`, `ignore` is added to
+  and not replaced: an existing entry gets the configured items it lacks and keeps its own, and the pull request says
+  "items added". The heading of the enforced settings in the pull request now reads "settings brought in line with the
+  configured values", since not every setting is reset. A new directory joins an existing entry in `global` directory
+  grouping whatever ignore items that entry has. See "Ignoring dependencies" in the README.

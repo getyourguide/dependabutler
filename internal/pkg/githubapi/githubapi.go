@@ -341,11 +341,11 @@ func CreatePRDescription(changeInfo config.ChangeInfo, prParams config.PullReque
 	}
 	if len(changeInfo.EnforcedUpdates) > 0 {
 		lines = append(lines, "")
-		lines = append(lines, "#### 📏 settings reset to the configured values")
+		lines = append(lines, "#### 📏 settings brought in line with the configured values")
 		lines = append(lines, "| type | directory | settings |")
 		lines = append(lines, "| - | - | - |")
 		for _, update := range changeInfo.EnforcedUpdates {
-			lines = append(lines, fmt.Sprintf("| %v | `%v` | %v |", update.Type, update.Directory, strings.Join(update.Fields, ", ")))
+			lines = append(lines, fmt.Sprintf("| %v | `%v` | %v |", update.Type, update.Directory, strings.Join(enforcedFieldLabels(update.Fields), ", ")))
 		}
 
 		if prParams.EnforcePRNote != "" {
@@ -468,4 +468,18 @@ func getNewBranchName(prParams config.PullRequestParameters) (string, error) {
 		branchName = fmt.Sprintf("%v-%v", prParams.BranchName, randToken)
 	}
 	return branchName, nil
+}
+
+// enforcedFieldLabels names the enforced fields for the pull request. Ignore items are added to the entry's own, not
+// reset, and the label says so.
+func enforcedFieldLabels(fields []string) []string {
+	labels := make([]string, len(fields))
+	for i, field := range fields {
+		labels[i] = field
+		if field == config.EnforceIgnore {
+			labels[i] = field + " (items added)"
+		}
+	}
+
+	return labels
 }

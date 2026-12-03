@@ -76,6 +76,38 @@ update-overrides:
 - Local mode does not read the dependency graph: it leaves these groups out of new entries and does not enforce the
   groups of existing ones, with a warning.
 
+### Ignoring dependencies
+`update-defaults` and `update-overrides` can set `ignore` for new update entries, with the keys of Dependabot's
+`ignore`: `dependency-name`, which is required, `versions` and `update-types`. The items of an override replace the
+default items as a whole:
+
+```yaml
+update-overrides:
+  docker:
+    ignore:
+      - dependency-name: "my-org/base-*"
+      - dependency-name: "legacy-image"
+        update-types: ["version-update:semver-major"]
+```
+
+This is for dependencies that another tool or team updates. How Dependabot applies `ignore` to its security updates is
+described in Dependabot's documentation. Keys of an item that dependabutler does not know are dropped with a warning.
+The configuration file is rejected when an item:
+- has no `dependency-name`;
+- repeats an earlier item of the same list;
+- has a `dependency-name` of only `*` and neither `versions` nor `update-types`, because it would ignore every
+  dependency of the ecosystem in every repository.
+
+With `ignore` in `enforce`, existing entries get the configured items they lack. Unlike `schedule`, `cooldown`,
+`open-pull-requests-limit` and `groups`, `ignore` is added to and not replaced as a whole, because repositories add
+ignore items of their own. An item counts as present when an existing item has the same `dependency-name`, `versions`
+and `update-types`, in the same order. Quotes and the order of the keys do not matter. An item for the same dependency
+with other `versions` or `update-types` is a different item, so the configured one is added next to it. Items are never
+removed, so taking an item out of the configuration file does not take it out of the repositories. A repository that
+needs Dependabot to keep updating such a dependency can be listed in the `exceptions-file` for the field `ignore`: it is
+then not enforced, and new entries still get the items. In a repository with `directory-grouping` global, a new
+directory joins an existing entry whatever ignore items that entry has.
+
 ### Directory grouping
 In a repository with several directories for the same ecosystem, `directory-grouping` chooses how they are split into
 update entries:
@@ -154,7 +186,8 @@ schedule-slots:
 ### Enforcing settings on existing entries
 By default, dependabutler applies the settings of the configuration file only to update entries it creates. With
 `enforce`, it also sets the listed fields of existing entries to the value a new entry of the same ecosystem would get:
-`update-defaults`, then `update-overrides`, then the schedule slot.
+`update-defaults`, then `update-overrides`, then the schedule slot. The exception is `ignore`: an entry keeps its own
+items and gets the configured ones added, see "Ignoring dependencies".
 
 ```yaml
 enforce:
@@ -163,10 +196,12 @@ enforce:
   repos-file: enforce-repos.txt
 ```
 
-- `fields` can hold `schedule`, `cooldown`, `open-pull-requests-limit`, `groups` and `directory-grouping`. Each field is
-  replaced as a whole, so a `cooldown` also gets the configured `include` and `exclude` lists. Every other key is left
-  as it is. `directory-grouping` merges or splits entries as described in "Directory grouping".
-- An entry is changed only if a field differs, so a repository that already matches gets no pull request.
+- `fields` can hold `schedule`, `cooldown`, `open-pull-requests-limit`, `groups`, `ignore` and `directory-grouping`.
+  Each field is replaced as a whole, so a `cooldown` also gets the configured `include` and `exclude` lists, except
+  `ignore`, which only gets the items it lacks, see "Ignoring dependencies". Every other key is left as it is.
+  `directory-grouping` merges or splits entries as described in "Directory grouping".
+- An entry is changed only if a field differs, or an ignore item is missing, so a repository that already matches gets
+  no pull request.
 - `exceptions-file` lists repositories that keep their own values for some fields. `repo`, `fields`, `reason` and
   `owner` are required:
   ```yaml
@@ -179,11 +214,11 @@ enforce:
   it, every repository is enforced. Other changes, like new update entries, still apply to every repository.
 - Both files are relative to the configuration file. Repository names match regardless of case.
 - Each enforced field needs a value to enforce: the schedule needs `schedule-slots` or a `schedule` in
-  `update-defaults`; the cooldown, the open pull request limit and the groups need theirs in `update-defaults`;
-  `directory-grouping` needs its block. When the cooldown is enforced, `update-missing-cooldown-settings` does not
-  fill in its missing fields.
+  `update-defaults`; the cooldown, the open pull request limit and the groups need theirs in `update-defaults`; the
+  ignore needs items in `update-defaults` or in an `update-overrides` entry; `directory-grouping` needs its block. When
+  the cooldown is enforced, `update-missing-cooldown-settings` does not fill in its missing fields.
 
-The pull request lists the reset settings. When they are the only change, `pull-request-parameters` can set its own
+The pull request lists the enforced settings. When they are the only change, `pull-request-parameters` can set its own
 title, commit message and a note, for example to explain why and how to request an exception:
 
 ```yaml
@@ -194,7 +229,7 @@ pull-request-parameters:
     These settings follow the defaults. To keep your own, add the repository to the exceptions file.
 ```
 
-The note is added to every pull request with reset settings. The title is set only when the pull request is created:
+The note is added to every pull request that enforces settings. The title is set only when the pull request is created:
 an open dependabutler pull request keeps its title when enforced settings are added to it.
 
 ### Closing stale pull requests

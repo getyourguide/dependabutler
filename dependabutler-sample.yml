@@ -26,7 +26,7 @@ update-defaults:
 #
 #   - properties are applied in addition to those in the update-defaults section
 #
-#   - properties with sub-properties (schedule, commit-message, groups) are overwritten as a whole
+#   - properties with sub-properties (schedule, commit-message, groups, ignore) are overwritten as a whole
 #
 update-overrides:
   pip:
@@ -35,6 +35,10 @@ update-overrides:
     schedule:
       interval: weekly
       day: wednesday
+  # dependencies that another tool updates; "ignore" takes the keys of Dependabot's ignore (docker images here)
+  docker:
+    ignore:
+      - dependency-name: "my-org/base-*"
 
 #
 # default registries
@@ -88,7 +92,7 @@ pull-request-parameters:
   # labels applied to PRs created by dependabutler; defaults to [dependabutler] if omitted
   pr-labels:
     - dependabutler
-  # used instead when settings reset by enforce are the only change; the note is added to the description
+  # used instead when settings that enforce changes are the only change; the note is added to the description
   # enforce-pr-title: "[dependabutler] apply the default dependabot settings"
   # enforce-commit-message: "[dependabutler] apply the default dependabot settings"
   # enforce-pr-note: "These settings follow the defaults. To keep your own, add the repository to the exceptions file."
