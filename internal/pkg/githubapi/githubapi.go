@@ -341,7 +341,7 @@ func CreatePRDescription(changeInfo config.ChangeInfo, prParams config.PullReque
 	}
 	if len(changeInfo.EnforcedUpdates) > 0 {
 		lines = append(lines, "")
-		lines = append(lines, "#### 📏 settings reset to the configured values")
+		lines = append(lines, "#### 📏 settings brought in line with the configured values")
 		lines = append(lines, "| type | directory | settings |")
 		lines = append(lines, "| - | - | - |")
 		for _, update := range changeInfo.EnforcedUpdates {

@@ -218,7 +218,7 @@ enforce:
   ignore needs items in `update-defaults` or in an `update-overrides` entry; `directory-grouping` needs its block. When
   the cooldown is enforced, `update-missing-cooldown-settings` does not fill in its missing fields.
 
-The pull request lists the reset settings. When they are the only change, `pull-request-parameters` can set its own
+The pull request lists the enforced settings. When they are the only change, `pull-request-parameters` can set its own
 title, commit message and a note, for example to explain why and how to request an exception:
 
 ```yaml
@@ -229,7 +229,7 @@ pull-request-parameters:
     These settings follow the defaults. To keep your own, add the repository to the exceptions file.
 ```
 
-The note is added to every pull request with reset settings. The title is set only when the pull request is created:
+The note is added to every pull request that enforces settings. The title is set only when the pull request is created:
 an open dependabutler pull request keeps its title when enforced settings are added to it.
 
 ### Closing stale pull requests

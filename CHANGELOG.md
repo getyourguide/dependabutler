@@ -214,5 +214,6 @@ Initial version.
 - Added `ignore` to the fields that `enforce` accepts, which needs ignore items in `update-defaults` or in an
   `update-overrides` entry. Unlike `schedule`, `cooldown`, `open-pull-requests-limit` and `groups`, `ignore` is added to
   and not replaced: an existing entry gets the configured items it lacks and keeps its own, and the pull request says
-  "items added". A new directory joins an existing entry in `global` directory grouping whatever ignore items that entry
-  has. See "Ignoring dependencies" in the README.
+  "items added". The heading of the enforced settings in the pull request now reads "settings brought in line with the
+  configured values", since not every setting is reset. A new directory joins an existing entry in `global` directory
+  grouping whatever ignore items that entry has. See "Ignoring dependencies" in the README.

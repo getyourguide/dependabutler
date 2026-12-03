@@ -92,7 +92,7 @@ pull-request-parameters:
   # labels applied to PRs created by dependabutler; defaults to [dependabutler] if omitted
   pr-labels:
     - dependabutler
-  # used instead when settings reset by enforce are the only change; the note is added to the description
+  # used instead when settings that enforce changes are the only change; the note is added to the description
   # enforce-pr-title: "[dependabutler] apply the default dependabot settings"
   # enforce-commit-message: "[dependabutler] apply the default dependabot settings"
   # enforce-pr-note: "These settings follow the defaults. To keep your own, add the repository to the exceptions file."
